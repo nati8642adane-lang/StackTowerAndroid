@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stack Tower</title>
+<meta name="description" content="A polished one-tap block stacking game with Classic, Rush, and Zen modes, combos, unlockable themes, awards, and responsive mobile controls.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#101b33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root {
+  --bg: #101b33;
+  --panel: rgba(11, 16, 36, 0.88);
+  --card: rgba(255, 255, 255, 0.08);
+  --text: #f7f9ff;
+  --muted: #b7c3e0;
+  --accent: #ffd56b;
+  --accent-dark: #1b2442;
+  --danger: #ff6b6b;
+  --ok: #5be49b;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  font: 16px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+#wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+#hud-btns {
+  position: fixed;
+  top: max(12px, var(--safe-t));
+  right: max(12px, var(--safe-r));
+  display: flex;
+  gap: 8px;
+  z-index: 10;
+}
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font: 700 16px system-ui, sans-serif;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+.icon-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.28); }
+#menu {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--panel);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding: max(20px, var(--safe-t)) max(16px, var(--safe-r)) max(24px, var(--safe-b)) max(16px, var(--safe-l));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 20;
+}
+.sheet {
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+  margin: auto 0;
+}
+[hidden] { display: none !important; }
+h1 {
+  font-size: 40px;
+  letter-spacing: -0.5px;
+  margin: 4px 0 6px;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+}
+h2 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  margin: 16px 0 8px;
+}
+p { margin: 6px auto 12px; color: var(--muted); max-width: 320px; font-size: 14px; }
+button.btn {
+  font: 700 15px system-ui, sans-serif;
+  border: 0;
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--accent-dark);
+  cursor: pointer;
+  transition: transform 0.1s ease, opacity 0.15s ease, background 0.15s ease;
+}
+button.btn:active { transform: scale(0.96); }
+button.btn:disabled { opacity: 0.38; cursor: not-allowed; }
+button.btn.on {
+  background: var(--accent);
+  color: var(--accent-dark);
+  box-shadow: 0 4px 16px rgba(255, 213, 107, 0.35);
+}
+button.btn.primary {
+  width: 100%;
+  font-size: 18px;
+  padding: 15px;
+  margin-top: 10px;
+  background: linear-gradient(180deg, #ffe082, #ffca45);
+  color: #16203d;
+  box-shadow: 0 6px 20px rgba(255, 202, 69, 0.35);
+}
+button.btn.ghost {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.modes { display: grid; gap: 8px; margin-bottom: 6px; }
+.mode-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  padding: 12px 14px;
+}
+.mode-btn small { font-weight: 500; opacity: 0.78; display: block; font-size: 12px; }
+.mode-btn .best { font-size: 13px; opacity: 0.85; white-space: nowrap; margin-left: 8px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.card {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 13px;
+}
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 12px 0;
+}
+.stat {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 10px 6px;
+}
+.stat b { display: block; font-size: 20px; color: #fff; }
+.stat span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+.award {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+}
+.award.unlocked {
+  background: rgba(255, 213, 107, 0.16);
+  color: #fff;
+}
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: -2px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+.toggles { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+details {
+  margin-top: 12px;
+  background: var(--card);
+  border-radius: 14px;
+  padding: 10px 12px;
+  text-align: left;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 14px;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+summary::-webkit-details-marker { display: none; }
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c" tabindex="0" aria-label="Stack Tower. Tap or press space to drop a block."></canvas>
+  <div id="hud-btns" hidden>
+    <button id="slow-btn" class="icon-btn" aria-label="Activate slow motion" title="Slow motion (Q)">⚡</button>
+    <button id="mute-btn" class="icon-btn" aria-label="Toggle sound" title="Sound">🔊</button>
+    <button id="pause-btn" class="icon-btn" aria-label="Pause" title="Pause">II</button>
+  </div>
+  <div id="menu" role="dialog" aria-modal="true"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const c = $('c');
+  const x = c.getContext('2d');
+  const H = 28;
+  const PERFECT_TOL = 5;
+  const MAX_SPEED = 430;
+  const BASE_SPEED = 165;
+
+  const MODES = {
+    classic: { name: 'Classic', desc: 'One miss ends the run' },
+    rush:    { name: 'Rush',    desc: '45 seconds · +3s per 3x perfect' },
+    zen:     { name: 'Zen',     desc: 'Relaxed speed · 3 lives' }
+  };
+
+  const THEMES = [
+    { name: 'Rainbow', req: 0,   dot: 'linear-gradient(90deg,#ff6b6b,#ffd56b,#5be49b,#69b4ff)', hue: l => 20 + l * 9 },
+    { name: 'Ocean',   req: 50,  dot: 'linear-gradient(90deg,#1ec8ff,#2a7fff)',                 hue: l => 180 + (l * 7) % 60 },
+    { name: 'Sunset',  req: 150, dot: 'linear-gradient(90deg,#ff5e7e,#ffb347)',                 hue: l => (330 + (l * 6) % 70) % 360 },
+    { name: 'Forest',  req: 300, dot: 'linear-gradient(90deg,#5eead4,#65a30d)',                 hue: l => 80 + (l * 8) % 70 },
+    { name: 'Neon',    req: 500, dot: 'linear-gradient(90deg,#f0f,#0ff)',                       hue: l => (280 + l * 23) % 360 }
+  ];
+
+  const AWARDS = [
+    { name: 'First floor',     check: s => s.total >= 1 },
+    { name: '10 high',         check: s => s.top >= 10 },
+    { name: '25 high',         check: s => s.top >= 25 },
+    { name: '50 high',         check: s => s.top >= 50 },
+    { name: '5 perfect streak',check: s => s.streak >= 5 },
+    { name: '500 blocks total',check: s => s.total >= 500 }
+  ];
+
+  let save = {
+    best: {},
+    total: 0,
+    top: 0,
+    streak: 0,
+    games: 0,
+    theme: 0,
+    sound: true,
+    buzz: true
+  };
+
+  try {
+    const raw = JSON.parse(localStorage.getItem('stack2') || '{}');
+    if (raw && typeof raw === 'object') Object.assign(save, raw);
+    if (!save.best || typeof save.best !== 'object') save.best = {};
+    if (!save.best.classic) save.best.classic = +localStorage.getItem('best') || 0;
+  } catch (e) {}
+
+  const store = () => {
+    try { localStorage.setItem('stack2', JSON.stringify(save)); } catch (e) {}
+  };
+
+  // Game state
+  let W = 0, V = 0;
+  let mode = 'classic';
+  let state = 'menu'; // 'menu' | 'play' | 'paused' | 'over'
+  let tower = [], block = null, falling = [], sparks = [], rings = [], floats = [];
+  let score = 0, height = 0, streak = 0, runStreak = 0, perfects = 0;
+  let lives = 1, time = 45, cam = 0, shake = 0, hitstop = 0;
+  let overTimer = null;
+  let audio = null;
+  let slowTime = 0, slowUsed = false;
+  const today = () => new Date().toLocaleDateString('en-CA');
+  function mission() {
+    if (!save.daily || save.daily.date !== today()) save.daily = {date:today(), count:0, completed:false};
+    return save.daily;
+  }
+  function updateSlow() {
+    const b = $('slow-btn');
+    b.disabled = slowUsed;
+    b.textContent = slowTime > 0 ? Math.ceil(slowTime) : '⚡';
+    b.style.opacity = slowTime > 0 ? '1' : '';
+  }
+  function activateSlow() {
+    if (state !== 'play' || slowUsed) return;
+    slowUsed = true; slowTime = 5; updateSlow();
+    addFloat('SLOW MOTION · 5s', W/2, 180, '#5be49b', 21);
+    beep(660, .25, 'triangle'); buzz(30);
+  }
+
+  // Background stars cached in normalized coordinates so resize never jumps
+  const STARS = Array.from({ length: 70 }, (_, i) => ({
+    u: ((i * 97.3) % 100) / 100,
+    v: ((i * 173.7) % 100) / 100,
+    s: i % 5 === 0 ? 2.5 : 1.5,
+    a: 0.35 + (i % 7) * 0.09
+  }));
+
+  function unlockAudio() {
+    if (!save.sound) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+    } catch (e) {}
+  }
+
+  function beep(freq, len = 0.12, type = 'sine', gainVal = 0.14) {
+    if (!save.sound) return;
+    try {
+      unlockAudio();
+      if (!audio) return;
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+      const t = audio.currentTime;
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(gainVal, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + len);
+      o.connect(g);
+      g.connect(audio.destination);
+      o.start(t);
+      o.stop(t + len);
+    } catch (e) {}
+  }
+
+  const buzz = ms => {
+    try {
+      if (save.buzz && navigator.vibrate) navigator.vibrate(ms);
+    } catch (e) {}
+  };
+
+  function addFloat(text, px, py, color = '#fff', size = 20) {
+    floats.push({ text, x: px, y: py, color, size, life: 1 });
+  }
+
+  function clearOverTimer() {
+    if (overTimer !== null) {
+      clearTimeout(overTimer);
+      overTimer = null;
+    }
+  }
+
+  function reset() {
+    clearOverTimer();
+    const w = Math.min(220, Math.max(120, W * 0.56));
+    tower = [{ x: (W - w) / 2, w }];
+    falling = [];
+    sparks = [];
+    rings = [];
+    floats = [];
+    score = height = streak = runStreak = perfects = cam = shake = hitstop = 0;
+    lives = mode === 'zen' ? 3 : 1;
+    time = 45;
+    slowTime = 0; slowUsed = false; updateSlow();
+    spawn();
+  }
+
+  function spawn() {
+    const top = tower[tower.length - 1];
+    const w = top.w;
+    const fromLeft = tower.length % 2 === 1;
+    const span = Math.min(Math.max(140, W * 0.42), Math.max(140, W / 2 - w / 2 + 24));
+    const minX = Math.max(0, top.x - span);
+    const maxX = Math.min(W - w, top.x + span);
+    block = {
+      x: fromLeft ? minX : maxX,
+      w,
+      dir: fromLeft ? 1 : -1,
+      minX,
+      maxX
+    };
+  }
+
+  const yOf = level => V * 0.72 - level * H + cam;
+
+  function drop() {
+    if (state !== 'play' || !block) return;
+    unlockAudio();
+    const top = tower[tower.length - 1];
+    const level = tower.length;
+    const py = yOf(level);
+    let left = Math.max(block.x, top.x);
+    let width = Math.min(block.x + block.w, top.x + top.w) - left;
+
+    // Complete miss
+    if (width <= 0) {
+      falling.push({ ...block, level, vy: 0, drop: 0, vx: block.dir * 45 });
+      streak = 0;
+      shake = 12;
+      beep(110, 0.45, 'square', 0.12);
+      buzz([40, 30, 80]);
+      if (mode === 'rush') {
+        time = Math.max(0, time - 5);
+        addFloat('-5s', block.x + block.w / 2, py, '#ff6b6b', 22);
+        if (time <= 0) { finish(); return; }
+        spawn();
+      } else if (--lives > 0) {
+        addFloat(lives + (lives === 1 ? ' life left' : ' lives left'), W / 2, py - 24, '#ffd56b', 20);
+        spawn();
+      } else {
+        finish();
+      }
+      return;
+    }
+
+    const perfect = Math.abs(block.x - top.x) < PERFECT_TOL;
+    if (perfect) {
+      left = top.x;
+      width = top.w;
+      streak++;
+      perfects++;
+      const daily = mission();
+      if (!daily.completed) {
+        daily.count = Math.min(15, daily.count + 1);
+        if (daily.count === 15) {
+          daily.completed = true;
+          addFloat('DAILY MISSION COMPLETE!', W/2, 210, '#5be49b', 21);
+        }
+        store();
+      }
+      runStreak = Math.max(runStreak, streak);
+      save.streak = Math.max(save.streak, streak);
+      hitstop = 0.032; // crisp tactile pause
+      beep(440 + Math.min(streak, 12) * 55, 0.2, 'triangle', 0.16);
+      buzz(18);
+      rings.push({ x: left, y: py, w: width, life: 1 });
+      const label = streak > 1 ? `Perfect x${streak}!` : 'Perfect!';
+      addFloat(label, left + width / 2, py - 14, '#ffe066', streak > 2 ? 23 : 20);
+
+      if (streak % 3 === 0) {
+        width = Math.min(top.w + 18, tower[0].w);
+        left = Math.max(0, Math.min(W - width, top.x - (width - top.w) / 2));
+        addFloat(mode === 'rush' ? 'Wider! +3s' : 'Wider!', left + width / 2, py - 42, '#5be49b', 17);
+        if (mode === 'rush') time += 3;
+      }
+
+      for (let i = 0; i < 22; i++) {
+        sparks.push({
+          x: left + Math.random() * width,
+          level,
+          dx: (Math.random() - 0.5) * 200,
+          dy: 0,
+          vy: -80 - Math.random() * 210,
+          life: 1
+        });
+      }
+    } else {
+      streak = 0;
+      beep(240 + Math.min(height, 30) * 6, 0.1, 'sine', 0.13);
+      const cutLeft = block.x < top.x;
+      falling.push({
+        x: cutLeft ? block.x : left + width,
+        w: block.w - width,
+        level,
+        vy: -30,
+        vx: cutLeft ? -55 : 55,
+        drop: 0
+      });
+    }
+
+    const prevTotal = save.total;
+    tower.push({ x: left, w: width });
+    height++;
+    const pts = perfect ? 1 + Math.min(streak, 5) : 1;
+    score += pts;
+    save.total++;
+    save.top = Math.max(save.top, height);
+
+    if (!perfect && pts === 1) {
+      addFloat('+1', left + width / 2, py - 8, 'rgba(255,255,255,0.85)', 15);
+    }
+
+    // Milestone toast + autosave every 5 blocks or theme unlock
+    if (height % 10 === 0) {
+      addFloat(`${height} floors!`, W / 2, 148, '#ffd56b', 22);
+      beep(880, 0.35, 'triangle', 0.14);
+    }
+    const unlockedTheme = THEMES.some(t => prevTotal < t.req && save.total >= t.req);
+    if (unlockedTheme) {
+      const t = THEMES.find(th => prevTotal < th.req && save.total >= th.req);
+      addFloat(`Unlocked ${t.name}!`, W / 2, 178, '#5be49b', 18);
+    }
+    if (unlockedTheme || height % 5 === 0) store();
+
+    spawn();
+  }
+
+  function finish() {
+    if (state === 'over') return;
+    state = 'over';
+    const prevBest = save.best[mode] || 0;
+    const record = score > prevBest;
+    if (record) save.best[mode] = score;
+    save.games++;
+    store();
+    $('hud-btns').hidden = true;
+
+    clearOverTimer();
+    overTimer = setTimeout(() => {
+      overTimer = null;
+      show(`
+        <div class="sheet">
+          <h1>${record ? 'New record!' : 'Game over'}</h1>
+          <p>${MODES[mode].name} mode</p>
+          <div class="stats-row">
+            <div class="stat"><b>${score}</b><span>Score</span></div>
+            <div class="stat"><b>${height}</b><span>Height</span></div>
+            <div class="stat"><b>${save.best[mode] || 0}</b><span>Best</span></div>
+          </div>
+          <p style="margin-bottom:14px">Perfects this run: ${perfects} · Best streak: ${runStreak}</p>
+          <button class="btn primary" data-a="start">Play again</button>
+          <button class="btn ghost" style="width:100%;margin-top:8px" data-a="home">Menu</button>
+        </div>
+      `);
+    }, 620);
+  }
+
+  function show(html) {
+    const m = $('menu');
+    m.innerHTML = html;
+    m.hidden = false;
+  }
+
+  function updateMuteIcon() {
+    const b = $('mute-btn');
+    b.textContent = save.sound ? '🔊' : '🔇';
+    b.setAttribute('aria-label', save.sound ? 'Mute sound' : 'Unmute sound');
+  }
+
+  function home() {
+    clearOverTimer();
+    state = 'menu';
+    $('hud-btns').hidden = true;
+    reset();
+    updateMuteIcon();
+
+    const modeButtons = Object.entries(MODES).map(([k, v]) => `
+      <button class="btn mode-btn ${k === mode ? 'on' : ''}" data-a="mode" data-v="${k}">
+        <span>${v.name}<small>${v.desc}</small></span>
+        <span class="best">Best ${save.best[k] || 0}</span>
+      </button>
+    `).join('');
+
+    const themeButtons = THEMES.map((t, i) => {
+      const locked = save.total < t.req;
+      return `<button class="btn ${i === save.theme ? 'on' : ''}" data-a="theme" data-v="${i}" ${locked ? 'disabled' : ''}>
+        <span class="swatch" style="background:${t.dot}"></span>${t.name}${locked ? ` (${t.req})` : ''}
+      </button>`;
+    }).join('');
+
+    const unlockedCount = AWARDS.filter(a => a.check(save)).length;
+    const awardItems = AWARDS.map(a => {
+      const ok = a.check(save);
+      return `<div class="award ${ok ? 'unlocked' : ''}">${ok ? '🏆' : '🔒'} ${a.name}</div>`;
+    }).join('');
+
+    show(`
+      <div class="sheet">
+        <h1>Stack Tower</h1>
+        <p>Tap or press Space to drop blocks. Chain 3 perfect drops to widen your block.</p>
+        <div class="modes">${modeButtons}</div>
+        <div class="card" style="margin:12px 0;padding:12px;text-align:left;border-radius:14px">
+          <b>⚡ Daily mission</b><p style="margin:6px 0">Land 15 perfect blocks · ${mission().count}/15 ${mission().completed ? '✓ Complete' : ''}</p>
+          <div style="height:8px;background:#ffffff20;border-radius:8px;overflow:hidden"><div style="height:100%;background:#5be49b;width:${mission().count/15*100}%"></div></div>
+          <small>One 5-second slow-motion power per run. Tap ⚡ while playing.</small>
+        </div>
+        <button class="btn primary" data-a="start">Play ${MODES[mode].name}</button>
+
+        <details>
+          <summary><span>Colors &amp; Awards (${unlockedCount}/${AWARDS.length})</span><span>▾</span></summary>
+          <h2>Block Themes</h2>
+          <div class="grid2">${themeButtons}</div>
+          <h2>Awards</h2>
+          <div class="grid2">${awardItems}</div>
+          <p style="margin:10px 0 0;text-align:center">${save.games} games · ${save.total} blocks placed · Top ${save.top}</p>
+        </details>
+
+        <div class="toggles">
+          <button class="btn ghost" data-a="sound">Sound: ${save.sound ? 'On' : 'Off'}</button>
+          <button class="btn ghost" data-a="buzz">Haptics: ${save.buzz ? 'On' : 'Off'}</button>
+        </div>
+      </div>
+    `);
+  }
+
+  function start() {
+    clearOverTimer();
+    unlockAudio();
+    reset();
+    state = 'play';
+    $('menu').hidden = true;
+    $('hud-btns').hidden = false;
+    updateMuteIcon();
+    c.focus({ preventScroll: true });
+  }
+
+  function pause() {
+    if (state !== 'play') return;
+    state = 'paused';
+    store();
+    show(`
+      <div class="sheet">
+        <h1>Paused</h1>
+        <p>${MODES[mode].name} · Score ${score} · Height ${height}</p>
+        <button class="btn primary" data-a="resume">Resume</button>
+        <button class="btn ghost" style="width:100%;margin-top:8px" data-a="start">Restart</button>
+        <button class="btn ghost" style="width:100%;margin-top:8px" data-a="home">Quit to menu</button>
+      </div>
+    `);
+  }
+
+  function resume() {
+    if (state !== 'paused') return;
+    state = 'play';
+    $('menu').hidden = true;
+    c.focus({ preventScroll: true });
+  }
+
+  $('menu').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    const { a, v } = b.dataset;
+    if (a === 'start') return start();
+    if (a === 'resume') return resume();
+    if (a === 'home') return home();
+    if (a === 'mode') mode = v;
+    if (a === 'theme') save.theme = +v;
+    if (a === 'sound') { save.sound = !save.sound; if (save.sound) unlockAudio(); }
+    if (a === 'buzz') save.buzz = !save.buzz;
+    store();
+    const m = $('menu');
+    const s = m.scrollTop;
+    const d = m.querySelector('details');
+    const wasOpen = d ? d.open : false;
+    home();
+    const d2 = m.querySelector('details');
+    if (d2 && wasOpen) d2.open = true;
+    m.scrollTop = s;
+  });
+
+  $('slow-btn').addEventListener('click', e => { e.stopPropagation(); activateSlow(); });
+
+  $('pause-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    pause();
+  });
+
+  $('mute-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    save.sound = !save.sound;
+    if (save.sound) unlockAudio();
+    store();
+    updateMuteIcon();
+  });
+
+  c.addEventListener('pointerdown', e => {
+    if (state === 'play') {
+      e.preventDefault();
+      drop();
+    }
+  });
+
+  addEventListener('keydown', e => {
+    if (e.code === 'KeyQ' && !e.repeat) { activateSlow(); }
+    else if (e.code === 'Space' || e.code === 'ArrowDown') {
+      if (state === 'play' && !e.repeat) {
+        e.preventDefault();
+        drop();
+      } else if (state === 'paused' && !e.repeat && e.code === 'Space') {
+        e.preventDefault();
+        resume();
+      }
+    } else if (e.code === 'Enter' && !e.repeat && (state === 'menu' || state === 'over')) {
+      const m = $('menu');
+      if (!m.hidden) {
+        const primary = m.querySelector('.btn.primary');
+        if (primary) primary.click();
+      }
+    } else if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (state === 'play') pause();
+      else if (state === 'paused') resume();
+    } else if (e.code === 'KeyM' && !e.repeat) {
+      save.sound = !save.sound;
+      store();
+      updateMuteIcon();
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && state === 'play') pause();
+  });
+
+  function drawBox(b, level, off = 0, offX = 0) {
+    const top = Math.round(yOf(level) + off);
+    const bx = Math.round(b.x + offX);
+    const bw = Math.max(1, Math.round(b.w));
+    const hue = THEMES[save.theme].hue(level) % 360;
+
+    x.fillStyle = `hsl(${hue} 78% 60%)`;
+    x.fillRect(bx, top, bw, H - 2);
+
+    // Top specular highlight
+    x.fillStyle = 'rgba(255,255,255,.36)';
+    x.fillRect(bx, top, bw, 4);
+
+    // Bottom depth bevel
+    x.fillStyle = 'rgba(0,0,0,.22)';
+    x.fillRect(bx, top + H - 7, bw, 5);
+
+    x.strokeStyle = 'rgba(255,255,255,.85)';
+    x.lineWidth = 1.25;
+    x.strokeRect(bx + 0.5, top + 0.5, Math.max(0, bw - 1), H - 3);
+  }
+
+  function drawSky() {
+    const hue = (218 + height * 4) % 360;
+    const g = x.createLinearGradient(0, 0, 0, V);
+    g.addColorStop(0, `hsl(${hue} 58% 12%)`);
+    g.addColorStop(1, `hsl(${(hue + 56) % 360} 52% 40%)`);
+    x.fillStyle = g;
+    x.fillRect(-16, -16, W + 32, V + 32);
+
+    // Rush low-time urgency tint
+    if (mode === 'rush' && state === 'play' && time < 10) {
+      const pulse = 0.06 + Math.sin(performance.now() * 0.012) * 0.05;
+      x.fillStyle = `rgba(255, 70, 70, ${pulse})`;
+      x.fillRect(0, 0, W, V);
+    }
+
+    // Parallax stars
+    for (const s of STARS) {
+      const sy = ((s.v * V + cam * 0.18) % V + V) % V;
+      x.globalAlpha = s.a;
+      x.fillStyle = '#fff';
+      x.fillRect(s.u * W, sy, s.s, s.s);
+    }
+    x.globalAlpha = 1;
+
+    // Distant skyline
+    const step = 46;
+    const count = Math.ceil(W / step) + 1;
+    for (let i = 0; i < count; i++) {
+      const h = 64 + (i * 53) % 115;
+      const top = V * 0.82 - h + cam * 0.35;
+      if (top > V + 40) continue;
+      x.fillStyle = 'rgba(8, 12, 30, 0.6)';
+      x.fillRect(i * step, top, 42, V - top + 60);
+      x.fillStyle = 'rgba(255, 213, 107, 0.72)';
+      for (let k = 0; k < 4; k++) {
+        if ((i + k) % 3) {
+          x.fillRect(i * step + 10 + (k % 2) * 16, top + 12 + k * 16, 6, 7);
+        }
+      }
+    }
+
+    // Pedestal under base block
+    if (tower.length) {
+      const base = tower[0];
+      x.fillStyle = '#7e89a8';
+      x.fillRect(base.x + 8, yOf(0) + H - 2, Math.max(0, base.w - 16), V + 60);
+      x.fillStyle = 'rgba(255,255,255,.12)';
+      x.fillRect(base.x + 8, yOf(0) + H - 2, Math.max(0, base.w - 16), 6);
+    }
+  }
+
+  function drawText(t, px, py, size, color = '#fff', alpha = 1) {
+    x.save();
+    x.globalAlpha = alpha;
+    x.fillStyle = color;
+    x.textAlign = 'center';
+    x.font = `800 ${size}px system-ui, -apple-system, sans-serif`;
+    x.shadowColor = 'rgba(0,0,0,0.45)';
+    x.shadowBlur = 8;
+    x.fillText(t, px, py);
+    x.restore();
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    let dt = Math.min((now - last) / 1000, 0.033);
+    last = now;
+
+    if (state === 'paused') {
+      dt = 0;
+    } else if (hitstop > 0) {
+      hitstop = Math.max(0, hitstop - dt);
+      dt *= 0.25;
+    }
+
+    if (state === 'play' && block) {
+      const speed = mode === 'zen'
+        ? 135
+        : Math.min(BASE_SPEED + height * 8.5, MAX_SPEED);
+      if (slowTime > 0) { slowTime = Math.max(0, slowTime - dt); updateSlow(); }
+      block.x += block.dir * speed * dt * (slowTime > 0 ? 0.35 : 1);
+      if (block.x <= block.minX) { block.x = block.minX; block.dir = 1; }
+      if (block.x >= block.maxX) { block.x = block.maxX; block.dir = -1; }
+
+      if (mode === 'rush') {
+        time -= dt;
+        if (time <= 0) {
+          time = 0;
+          finish();
+        }
+      }
+    }
+
+    const targetCam = Math.max(0, tower.length * H - V * 0.28);
+    cam += (targetCam - cam) * Math.min(1, dt * 6.5);
+    shake = Math.max(0, shake - dt * 42);
+
+    x.save();
+    if (shake > 0.2) {
+      x.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    }
+
+    drawSky();
+
+    // Only draw visible tower slices for steady 60fps on tall towers
+    const minLevel = Math.max(0, Math.floor((V * 0.72 + cam - V) / H) - 2);
+    for (let i = minLevel; i < tower.length; i++) {
+      drawBox(tower[i], i);
+    }
+
+    // Active block + alignment guide ticks
+    if ((state === 'play' || state === 'paused') && block) {
+      const t = tower[tower.length - 1];
+      const by = yOf(tower.length);
+      x.fillStyle = 'rgba(255,255,255,.35)';
+      for (let gy = by - 36; gy < by + H; gy += 10) {
+        x.fillRect(t.x, gy, 1.5, 5);
+        x.fillRect(t.x + t.w - 1.5, gy, 1.5, 5);
+      }
+      drawBox(block, tower.length);
+    }
+
+    // Falling cut-off chunks
+    for (const s of falling) {
+      s.vy += 1450 * dt;
+      s.drop += s.vy * dt;
+      s.x += (s.vx || 0) * dt;
+      drawBox(s, s.level, s.drop);
+    }
+    falling = falling.filter(s => s.drop < V + 120);
+
+    // Perfect ripple rings
+    for (const r of rings) {
+      r.life -= dt * 2.4;
+      const expand = (1 - r.life) * 26;
+      x.globalAlpha = Math.max(0, r.life * 0.85);
+      x.strokeStyle = '#fff3b0';
+      x.lineWidth = 3 * r.life + 1;
+      x.strokeRect(r.x - expand / 2, r.y - expand / 3, r.w + expand, H - 2 + (expand * 2) / 3);
+    }
+    x.globalAlpha = 1;
+    rings = rings.filter(r => r.life > 0);
+
+    // Sparks
+    for (const p of sparks) {
+      p.vy += 560 * dt;
+      p.dy += p.vy * dt;
+      p.x += p.dx * dt;
+      p.life -= dt * 1.3;
+      x.globalAlpha = Math.max(0, p.life);
+      x.fillStyle = '#ffe066';
+      x.fillRect(p.x, yOf(p.level) + p.dy, 4, 4);
+    }
+    x.globalAlpha = 1;
+    sparks = sparks.filter(p => p.life > 0);
+
+    // Floating popups
+    for (const f of floats) {
+      f.y -= 42 * dt;
+      f.life -= dt * 0.95;
+      drawText(f.text, f.x, f.y, f.size, f.color, Math.max(0, f.life));
+    }
+    floats = floats.filter(f => f.life > 0);
+
+    x.restore();
+
+    // HUD
+    if (state !== 'menu') {
+      const topPad = Math.max(58, (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--safe-t')) || 0) + 52);
+      drawText(String(score), W / 2, topPad, 52);
+      const sub = mode === 'rush'
+        ? `${Math.ceil(time)}s left`
+        : mode === 'zen'
+          ? '♥'.repeat(Math.max(0, lives)) + '♡'.repeat(Math.max(0, 3 - lives))
+          : `Best ${save.best[mode] || 0}`;
+      const subColor = mode === 'rush' && time < 10 ? '#ff8a8a' : '#e4ecff';
+      drawText(sub, W / 2, topPad + 28, 17, subColor);
+      if (streak > 1) {
+        drawText(`Streak x${streak}`, W / 2, topPad + 52, 14, '#ffd56b');
+      }
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function resize() {
+    const d = Math.min(devicePixelRatio || 1, 2);
+    const oldW = W;
+    W = c.clientWidth || innerWidth;
+    V = c.clientHeight || innerHeight;
+    c.width = Math.round(W * d);
+    c.height = Math.round(V * d);
+    x.setTransform(d, 0, 0, d, 0, 0);
+
+    if (oldW === 0) {
+      home();
+    } else if (oldW !== W) {
+      // Shift tower cleanly to stay centered without kicking player to menu
+      const shift = (W - oldW) / 2;
+      for (const b of tower) b.x = Math.max(0, Math.min(W - b.w, b.x + shift));
+      if (block) {
+        block.x = Math.max(0, Math.min(W - block.w, block.x + shift));
+        const top = tower[tower.length - 1];
+        const span = Math.min(Math.max(140, W * 0.42), Math.max(140, W / 2 - top.w / 2 + 24));
+        block.minX = Math.max(0, top.x - span);
+        block.maxX = Math.min(W - block.w, top.x + span);
+      }
+    }
+  }
+
+  addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+<script>
+if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
